@@ -873,7 +873,8 @@ async function createJsonInteraction<T>(
   try {
     return await runModel(primary, opts.thinkingLevel ?? 'low');
   } catch (primaryErr) {
-    if (!shouldFallbackModel(primaryErr) || primary === secondary) {
+    const isTimeoutErr = primaryErr instanceof Error && primaryErr.message.includes('timed out');
+    if ((!shouldFallbackModel(primaryErr) && !isTimeoutErr) || primary === secondary) {
       throw primaryErr;
     }
     return await runModel(secondary);
