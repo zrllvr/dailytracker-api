@@ -1,3 +1,4 @@
+import { apiUrl } from '../../utils/api';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -721,7 +722,7 @@ export function LogMealModal() {
     try {
       const { base64, mimeType, previewUrl } = await fileToBase64(file);
       setImagePreview(previewUrl);
-      const res = await fetch('/api/ai/analyze-image', {
+      const res = await fetch(apiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64: base64, mimeType, mode }),
@@ -763,7 +764,7 @@ export function LogMealModal() {
     setAiError(null);
     setAiItems([]);
     try {
-      const res = await fetch('/api/ai/barcode-lookup', {
+      const res = await fetch(apiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ barcode: clean }),
@@ -799,7 +800,7 @@ export function LogMealModal() {
     setAiError(null);
     setAiItems([]);
     try {
-      const res = await fetch('/api/ai/say-it', {
+      const res = await fetch(apiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

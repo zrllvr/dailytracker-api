@@ -1,3 +1,4 @@
+import { apiUrl } from '../../utils/api';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -384,7 +385,7 @@ export function RecipesScreen() {
     }
 
     try {
-      const imgRes = await fetch('/api/ai/recipe-image', {
+      const imgRes = await fetch(apiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
@@ -700,7 +701,7 @@ export function RecipesScreen() {
     setImportError(null);
     setImportedDraft(null);
     try {
-      const res = await fetch('/api/ai/import-recipe', {
+      const res = await fetch(apiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ source: importSource.trim() }),
@@ -830,20 +831,22 @@ export function RecipesScreen() {
     window.setTimeout(() => chatBottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
 
     try {
-      const res = await fetch('/api/ai/recipe-assistant', {
+      const res = await fetch(apiUrl('/api/ai/recipe-assistant'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: prompt, history: historyPayload }),
       });
       const rawText = await res.text();
+      const cleanedText = rawText.replace(/^\uFEFF/, '').replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
       let data: Partial<AssistantMealResult> & { error?: string };
       try {
-        data = JSON.parse(rawText);
+        data = JSON.parse(cleanedText);
       } catch {
+        const snippet = cleanedText.slice(0, 140).replace(/\s+/g, ' ');
         throw new Error(
           res.ok
-            ? 'Unexpected response from AI assistant.'
-            : `Server returned error ${res.status}. Please try again.`
+            ? `Invalid JSON (${res.status}): ${snippet || 'empty body'}`
+            : `Server returned error ${res.status}. ${snippet}`
         );
       }
       if (!res.ok) {
