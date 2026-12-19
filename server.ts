@@ -9,6 +9,22 @@ const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
 const app = express();
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowed = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost']);
+  if (!origin || allowed.has(origin)) {
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  next();
+});
 app.use(express.json({ limit: '25mb' }));
 
 function getAiClient(): GoogleGenAI {
