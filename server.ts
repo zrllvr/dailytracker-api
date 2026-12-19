@@ -831,14 +831,28 @@ async function createJsonInteraction<T>(
     primaryModel?: string;
     fallbackModel?: string;
     thinkingLevel?: 'minimal' | 'low' | 'medium';
+    timeoutMs?: number;
   },
-  fallback: T
+  fallback: T,
 ): Promise<T> {
   const primary = opts.primaryModel || 'gemini-4-hydrogen';
   const secondary = opts.fallbackModel || 'gemini-3.5-flash-lite';
+  const timeoutMs = opts.timeoutMs ?? 25000;
 
-  const runModel = async (model: string, level?: 'minimal' | 'low' | 'medium') => {
-    const res = await withRetry(() =>
+  const withTimeout = async <R>(promise: Promise<R>, label: string): Promise<R> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+    });
+    try {
+      return await Promise.race([promise, timeoutPromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
+  const runModel = async (model: string, level?: 'minimal' | 'low' | 'medium'): Promise<T> => {
+    const res = await withTimeout(
       ai.interactions.create({
         model,
         input: opts.input,
@@ -850,7 +864,8 @@ async function createJsonInteraction<T>(
           mime_type: 'application/json',
           schema: opts.schema,
         },
-      })
+      }),
+      `interactions.create(${model})`,
     );
     return extractJson<T>(res.output_text, fallback);
   };
