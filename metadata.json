@@ -1,0 +1,11 @@
+{
+  "name": "Remix  EX1",
+  "description": "Nutrition, calorie, fasting, and daily habit tracker with dynamic dark and light modes.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

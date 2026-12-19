@@ -1,0 +1,18 @@
+<svg width="512" height="512" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="256" height="256" fill="#FFFFFF" />
+  <circle cx="128" cy="128" r="93" stroke="#CBD5E1" stroke-width="17" fill="none" />
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M 83 84 Q 83 74 93 74 H 124 C 161 74 183 96 183 127.5 C 183 159 161 181 124 181 H 93 Q 83 181 83 171 V 84 Z M 107 93 V 162 H 124 C 146 162 159 148 159 127.5 C 159 107 146 93 124 93 H 107 Z"
+    fill="#0B132B"
+  />
+  <path
+    d="M 117 128 L 128 138 L 149 116"
+    stroke="#0B132B"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+</svg>

@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isValidAccentColor(color) {
+      return color in ['emerald', 'carrot', 'rose', 'sky', 'violet'];
+    }
+
+    function isValidThemeMode(mode) {
+      return mode in ['light', 'dark'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'accentColor', 'themeMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'accentColor', 'themeMode', 'bio', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 300))
+        && data.accentColor is string
+        && isValidAccentColor(data.accentColor)
+        && data.themeMode is string
+        && isValidThemeMode(data.themeMode)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserGoals(data) {
+      return data.keys().hasAll(['uid', 'goalName', 'calories', 'protein', 'carbs', 'fat', 'waterMl', 'sleepHours', 'targetWeightKg', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'goalName', 'calories', 'protein', 'carbs', 'fat', 'waterMl', 'sleepHours', 'targetWeightKg', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.goalName is string
+        && data.goalName.size() >= 1
+        && data.goalName.size() <= 80
+        && data.calories is number && data.calories >= 500 && data.calories <= 10000
+        && data.protein is number && data.protein >= 0 && data.protein <= 1000
+        && data.carbs is number && data.carbs >= 0 && data.carbs <= 2000
+        && data.fat is number && data.fat >= 0 && data.fat <= 1000
+        && data.waterMl is number && data.waterMl >= 250 && data.waterMl <= 15000
+        && data.sleepHours is number && data.sleepHours >= 1 && data.sleepHours <= 24
+        && data.targetWeightKg is number && data.targetWeightKg >= 20 && data.targetWeightKg <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMealDoc(data) {
+      return data.keys().hasAll(['uid', 'date', 'mealType', 'name', 'servingLabel', 'servings', 'calories', 'protein', 'carbs', 'fat', 'loggedAt', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'date', 'mealType', 'name', 'servingLabel', 'servings', 'calories', 'protein', 'carbs', 'fat', 'loggedAt', 'createdAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.mealType is string
+        && data.mealType in ['breakfast', 'lunch', 'dinner', 'snacks']
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 160
+        && data.servingLabel is string
+        && data.servingLabel.size() >= 1
+        && data.servingLabel.size() <= 80
+        && data.servings is number && data.servings > 0 && data.servings <= 50
+        && data.calories is number && data.calories >= 0 && data.calories <= 20000
+        && data.protein is number && data.protein >= 0 && data.protein <= 2000
+        && data.carbs is number && data.carbs >= 0 && data.carbs <= 3000
+        && data.fat is number && data.fat >= 0 && data.fat <= 2000
+        && data.loggedAt is string
+        && data.loggedAt.size() >= 1
+        && data.loggedAt.size() <= 10
+        && data.createdAt is timestamp;
+    }
+
+    // User Profiles (PII isolated strictly to verified owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'accentColor', 'themeMode', 'bio', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Subcollection: User Goals
+      match /goals/{goalId} {
+        allow get: if isValidId(userId) && isValidId(goalId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(goalId)
+          && isVerifiedOwner(userId)
+          && isValidUserGoals(incoming())
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(goalId)
+          && isVerifiedOwner(userId)
+          && isValidUserGoals(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['goalName', 'calories', 'protein', 'carbs', 'fat', 'waterMl', 'sleepHours', 'targetWeightKg', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(goalId) && isVerifiedOwner(userId);
+      }
+
+      // Subcollection: Synced Meals
+      match /meals/{mealId} {
+        allow get: if isValidId(userId) && isValidId(mealId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(mealId)
+          && isVerifiedOwner(userId)
+          && isValidMealDoc(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(mealId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

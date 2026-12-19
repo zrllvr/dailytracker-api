@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="DailyTracker" />
+    <meta id="theme-color-meta" name="theme-color" content="#F8FAFC" />
+    <title>DailyTracker</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/pwa-512x512.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="description" content="DailyTracker: Nutrition, calorie, fasting, and daily habit tracker with dynamic dark, light, and accent color modes." />
+    <meta property="og:title" content="DailyTracker — Nutrition, Calories &amp; Daily Habits" />
+    <meta property="og:description" content="DailyTracker: Nutrition, calorie, fasting, and daily habit tracker with dynamic dark, light, and accent color modes." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var migratedDefault = localStorage.getItem('dailytracker_default_theme_orange_v1') === '1';
+          var saved = localStorage.getItem('chowhabit_theme_v1') || localStorage.getItem('chowhabit_theme');
+          var isDark = migratedDefault && saved === 'dark';
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var themeMeta = document.getElementById('theme-color-meta');
+          if (themeMeta) {
+            themeMeta.setAttribute('content', isDark ? '#111317' : '#F8FAFC');
+          }
+          var savedAccent = localStorage.getItem('chowhabit_accent_v1') || localStorage.getItem('dailytracker_accent');
+          var legacyMap = { emerald: 'green', rose: 'red', sky: 'blue', violet: 'purple', carrot: 'orange' };
+          var mappedAccent = savedAccent && legacyMap[savedAccent] ? legacyMap[savedAccent] : savedAccent;
+          var validAccents = ['green', 'red', 'pink', 'blue', 'purple', 'orange', 'teal', 'charcoal'];
+          if (migratedDefault && mappedAccent && validAccents.indexOf(mappedAccent) !== -1) {
+            document.documentElement.setAttribute('data-accent', mappedAccent);
+          } else {
+            document.documentElement.setAttribute('data-accent', 'orange');
+          }
+          var savedLang = localStorage.getItem('dailytracker_lang');
+          if (savedLang === 'ar') {
+            document.documentElement.lang = 'ar';
+            document.documentElement.dir = 'rtl';
+          } else {
+            document.documentElement.lang = 'en';
+            document.documentElement.dir = 'ltr';
+          }
+          var isStandalone =
+            Boolean(window.navigator && window.navigator.standalone) ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+          if (isStandalone) {
+            document.documentElement.setAttribute('data-standalone', 'true');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="text-[#0F172A] dark:text-[#F8FAFC] antialiased selection:bg-orange-500/20 selection:text-orange-700 dark:selection:text-orange-300">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
